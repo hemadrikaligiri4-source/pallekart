@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-[#e7ecdf] text-stone-900 antialiased;
+  }
+  ::selection {
+    @apply bg-leaf-200;
+  }
+}
+
+@layer components {
+  .app-shell {
+    @apply relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-cream shadow-2xl;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-leaf-700 px-5 py-3.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-leaf-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500 disabled:shadow-none;
+  }
+  .btn-soft {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-leaf-100 px-4 py-3 text-[15px] font-semibold text-leaf-800 transition hover:bg-leaf-200 active:scale-[0.99];
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-stone-200 bg-white px-4 py-3 text-[15px] font-semibold text-stone-700 transition hover:bg-stone-50 active:scale-[0.99];
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 py-3 text-[15px] font-semibold text-red-700 transition hover:bg-red-100;
+  }
+  .card {
+    @apply rounded-2xl border border-stone-200/80 bg-white shadow-[0_1px_2px_rgba(28,25,23,0.05)];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-sm font-medium text-stone-700 transition;
+  }
+  .chip-active {
+    @apply border-leaf-700 bg-leaf-700 text-white;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-stone-600;
+  }
+  .input {
+    @apply w-full rounded-xl border border-stone-300 bg-white px-3.5 py-3 text-[15px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-leaf-600 focus:ring-2 focus:ring-leaf-100;
+  }
+  .section-title {
+    @apply text-[17px] font-bold tracking-tight text-stone-900;
+  }
+  .muted {
+    @apply text-stone-500;
+  }
+  .fade-up {
+    animation: fadeUp 0.3s ease both;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

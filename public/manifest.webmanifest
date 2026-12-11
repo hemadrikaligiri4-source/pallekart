@@ -1,0 +1,12 @@
+{
+  "name": "Village Agri Connect",
+  "short_name": "Agri Connect",
+  "description": "Crops, gaddi, vegetables and fruits direct from farmers near your village.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf8f1",
+  "theme_color": "#345d27",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
