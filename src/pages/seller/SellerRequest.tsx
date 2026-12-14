@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { CROP_BY_ID, VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
+import { VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
 import { freeQty, useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Field, Note, PriceRow, ScreenHeader, Sheet, StatusPill } from '../../components/ui'
 import { countdown, money, shortDate } from '../../lib/format'
+import { listingPriceBand } from '../../lib/listing'
 
 export default function SellerRequest() {
   const { id } = useParams()
-  const { state, user, acceptRequest, counterRequest, rejectRequest } = useApp()
+  const { state, user, findCrop, acceptRequest, counterRequest, rejectRequest } = useApp()
   const L = useL()
   const nav = useNavigate()
   const [counterOpen, setCounterOpen] = useState(false)
@@ -25,12 +26,13 @@ export default function SellerRequest() {
       </AppFrame>
     )
 
-  const crop = CROP_BY_ID[req.cropId]
+  const crop = findCrop(req.cropId)
   const buyer = state.users.find((u) => u.id === req.buyerId)
   const village = VILLAGE_BY_ID[req.villageId]
   const listing = state.listings.find((l) => l.id === req.listingId)
   const free = listing ? freeQty(listing) : 0
   const isOwner = req.sellerId === user.id
+  const band = listingPriceBand(crop, listing?.unit ?? req.unit)
 
   function accept() {
     setError('')
@@ -65,7 +67,10 @@ export default function SellerRequest() {
           <div className="divide-y divide-stone-100">
             <PriceRow label={L('Crop', 'పంట')} value={state.lang === 'te' ? crop?.nameTe ?? '' : crop?.nameEn ?? ''} />
             <PriceRow label={L('Quantity', 'పరిమాణం')} value={`${req.qty} ${unitLabel(req.unit, state.lang)}`} />
-            <PriceRow label={L('Price offered', 'ఇచ్చిన ధర')} value={`${money(req.price)} / ${unitLabel(req.unit, state.lang)}`} />
+            <PriceRow label={L('Buyer offers', 'కొనుగోలుదారు ఆఫర్')} value={`${money(req.price)} / ${unitLabel(req.unit, state.lang)}`} />
+            {listing && req.price < listing.price && (
+              <PriceRow label={L('Your asking price', 'మీరు అడిగే ధర')} value={`${money(listing.price)} / ${unitLabel(req.unit, state.lang)}`} />
+            )}
             <PriceRow label={L('How', 'రవాణా')} value={req.mode === 'PICKUP' ? L('Buyer collects', 'కొనుగోలుదారు తీసుకుంటారు') : L('You deliver', 'మీరు డెలివరీ')} />
             <PriceRow label={L('Delivery fee', 'డెలివరీ ఛార్జీ')} value={money(req.deliveryFee)} />
             <PriceRow label={L('Needed on', 'కావాల్సిన తేదీ')} value={shortDate(req.neededDate, state.lang)} />
@@ -107,17 +112,38 @@ export default function SellerRequest() {
 
       <Sheet open={counterOpen} onClose={() => setCounterOpen(false)} title={L('Counter-offer', 'కౌంటర్ ఆఫర్')}>
         <div className="space-y-3">
-          <Field label={L('Your price per unit (Rs)', 'మీ ధర (రూ)')}>
+          <Field
+            label={L('Your price per unit (Rs)', 'మీ ధర (రూ)')}
+            hint={
+              band
+                ? L(`You can set ${money(band.min)} to ${money(band.max)} per ${unitLabel(req.unit, 'en')}.`, `${money(band.min)} నుంచి ${money(band.max)} వరకు పెట్టవచ్చు (ఒక ${unitLabel(req.unit, 'te')} కి).`)
+                : undefined
+            }
+          >
             <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
           </Field>
           <Field label={L('Message to buyer', 'కొనుగోలుదారుకు సందేశం')}>
             <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={L('Example: fresh cut today morning', 'ఉదా: ఈరోజు ఉదయం కోసినది')} />
           </Field>
+          {error && <Note tone="red">{error}</Note>}
           <Btn
             onClick={() => {
               const p = Number(price)
-              if (!p || p <= 0) return
+              if (!p || p <= 0) {
+                setError(L('Enter a price above zero.', 'సున్నా కంటే ఎక్కువ ధర రాయండి.'))
+                return
+              }
+              if (band && (p < band.min || p > band.max)) {
+                setError(
+                  L(
+                    `Set a price between ${money(band.min)} and ${money(band.max)}.`,
+                    `${money(band.min)} నుంచి ${money(band.max)} మధ్య ధర పెట్టండి.`,
+                  ),
+                )
+                return
+              }
               counterRequest(req.id, { price: p, qty: req.qty, deliveryFee: req.deliveryFee, mode: req.mode, note })
+              setError('')
               setCounterOpen(false)
             }}
           >

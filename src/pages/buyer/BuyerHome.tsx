@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, MapPin, Search, ShoppingBasket, Sprout, Truck, Wallet } from 'lucide-react'
 import { useApp, useL } from '../../lib/store'
-import { CATEGORIES, CROPS, VILLAGE_BY_ID } from '../../lib/data'
+import { VILLAGE_BY_ID, unitLabel } from '../../lib/data'
 import { AppFrame } from '../../components/AppFrame'
 import ListingCard from '../../components/ListingCard'
 import { distanceKm } from '../../lib/listing'
@@ -29,15 +29,30 @@ export default function BuyerHome() {
       .slice(0, 8)
   }, [state.listings, state.users, user?.villageId])
 
+  const availableFor = (cropId: string) => {
+    const rows = state.listings
+      .filter((l) => {
+        if (l.cropId !== cropId || l.status !== 'ACTIVE' || l.qty - l.reservedQty <= 0) return false
+        return state.users.find((u) => u.id === l.sellerId)?.sellerStatus === 'VERIFIED'
+      })
+      .map((l) => ({ l, km: distanceKm(user?.villageId ?? 'v_rudrapur', l.villageId) }))
+      .filter((x) => x.km <= 25)
+      .sort((a, b) => a.km - b.km)
+    const first = rows[0]
+    return { count: rows.length, price: first?.l.price, unit: first?.l.unit, km: first?.km }
+  }
+
   const matches = q.trim()
-    ? CROPS.filter((c) => {
-        const needle = q.trim().toLowerCase()
-        return (
-          c.nameEn.toLowerCase().includes(needle) ||
-          c.nameTe.includes(q.trim()) ||
-          c.aliases.some((a) => a.toLowerCase().includes(needle))
-        )
-      }).slice(0, 8)
+    ? state.crops
+        .filter((c) => {
+          const needle = q.trim().toLowerCase()
+          return (
+            c.nameEn.toLowerCase().includes(needle) ||
+            c.nameTe.includes(q.trim()) ||
+            c.aliases.some((a) => a.toLowerCase().includes(needle))
+          )
+        })
+        .slice(0, 8)
     : []
 
   return (
@@ -56,7 +71,7 @@ export default function BuyerHome() {
             </span>
           </Link>
           {user?.roles.includes('SELLER') && (
-            <button onClick={() => { switchRole('SELLER'); nav('/s') }} className="chip text-xs">
+            <button onClick={() => { switchRole('SELLER'); nav('/s') }} className="chip shrink-0 text-xs">
               <Sprout size={14} /> {L('Switch to selling', 'అమ్మకానికి మారండి')}
             </button>
           )}
@@ -81,21 +96,38 @@ export default function BuyerHome() {
 
         {matches.length > 0 && (
           <div className="card mt-2 divide-y divide-stone-100 overflow-hidden">
-            {matches.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => nav(`/b/qty/${c.id}`)}
-                className="flex w-full items-center justify-between px-4 py-3 text-left hover:bg-stone-50"
-              >
-                <span className="text-sm font-medium">
-                  {state.lang === 'te' ? c.nameTe : c.nameEn}
-                  <span className="ml-2 text-xs text-stone-400">{c.nameEn}</span>
-                </span>
-                <span className="text-xs text-stone-500">
-                  {money(c.priceHint)}/{c.priceUnit}
-                </span>
-              </button>
-            ))}
+            {matches.map((c) => {
+              const avail = availableFor(c.id)
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => nav(`/b/qty/${c.id}`)}
+                  className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left hover:bg-stone-50"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">
+                      {state.lang === 'te' ? c.nameTe : c.nameEn}
+                    </span>
+                    <span className={cx('text-[11px]', avail.count ? 'text-leaf-700' : 'text-stone-400')}>
+                      {avail.price != null && avail.unit ? (
+                        <>
+                          {avail.count} {L('sellers', 'విక్రేతలు')} ·{' '}
+                          {avail.km != null && avail.km < 1
+                            ? L('in your village', 'మీ ఊరిలో')
+                            : `${avail.km} ${L('km', 'కి.మీ')}`}{' '}
+                          · {money(avail.price)}/{unitLabel(avail.unit, state.lang)}
+                        </>
+                      ) : (
+                        L('Not available nearby', 'దగ్గర ఎక్కడా అందుబాటులో లేదు')
+                      )}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-xs text-stone-500">
+                    {money(c.priceHint)}/{unitLabel(c.priceUnit, state.lang)}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         )}
 
@@ -105,7 +137,7 @@ export default function BuyerHome() {
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-3">
-          {CATEGORIES.map((cat) => (
+          {state.categories.map((cat) => (
             <Link key={cat.id} to={`/b/category/${cat.id}`} className="group relative aspect-[4/3] overflow-hidden rounded-2xl bg-stone-200">
               <img src={cat.img} alt={cat.nameEn} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" loading="lazy" />
               <div className="absolute inset-0 bg-gradient-to-t from-stone-900/80 via-stone-900/10 to-transparent" />

@@ -18,6 +18,8 @@ export const UNIT_LABEL: Record<Unit, { en: string; te: string; needsSpec?: bool
   trolley: { en: 'trolley / load', te: 'ట్రాలీ / లోడ్', needsSpec: true },
   dozen: { en: 'dozen', te: 'డజన్', needsSpec: true },
   piece: { en: 'piece', te: 'పీస్' },
+  jar: { en: 'jar', te: 'జార్', needsSpec: true },
+  litre: { en: 'litre', te: 'లీటర్' },
 }
 
 export function unitLabel(unit: Unit, lang: Lang) {
@@ -44,6 +46,8 @@ export const CATEGORIES: Category[] = [
   { id: 'dryfodder', nameEn: 'Dry fodder', nameTe: 'ఎండు గడ్డి', img: '/crops/dryfodder.jpg', noteEn: 'Straw, hay, stover', noteTe: 'గడ్డి, ఎండు గడ్డి' },
   { id: 'commercial', nameEn: 'Commercial crops', nameTe: 'వాణిజ్య పంటలు', img: '/crops/chilli.jpg', noteEn: 'Dry chilli, cotton', noteTe: 'ఎండుమిరప, పత్తి' },
   { id: 'flowers', nameEn: 'Flowers', nameTe: 'పూలు', img: '/crops/flowers.jpg', noteEn: 'Marigold, jasmine', noteTe: 'బంతి, మల్లె' },
+  { id: 'pickles', nameEn: 'Pickles', nameTe: 'పచ్చళ్లు', img: '/crops/pickles.jpg', noteEn: 'Mango, lemon, gongura', noteTe: 'మామిడి, నిమ్మ, గోంగూర' },
+  { id: 'organic', nameEn: 'Organic inputs', nameTe: 'సేంద్రియ ఎరువులు', img: '/crops/fertilizer.jpg', noteEn: 'Compost, cow dung, neem', noteTe: 'కంపోస్ట్, ఆవు పేడ, వేప' },
 ]
 
 export const CROPS: Crop[] = [
@@ -52,6 +56,8 @@ export const CROPS: Crop[] = [
   { id: 'napier', categoryId: 'fodder', nameEn: 'Napier grass', nameTe: 'నేపియర్ గడ్డి', aliases: ['napier'], units: ['bundle', 'kg', 'tonne'], priceHint: 90, priceUnit: 'bundle' },
   { id: 'fodder-maize', categoryId: 'fodder', nameEn: 'Fodder maize', nameTe: 'గడ్డి మొక్కజొన్న', aliases: ['fodder maize'], units: ['bundle', 'kg', 'tonne'], priceHint: 70, priceUnit: 'bundle' },
   { id: 'silage', categoryId: 'fodder', nameEn: 'Silage', nameTe: 'సైలేజ్', aliases: ['silage'], units: ['tonne', 'trolley'], priceHint: 2500, priceUnit: 'tonne' },
+  { id: 'endu-gaddi', categoryId: 'fodder', nameEn: 'Dry gaddi', nameTe: 'ఎండు గడ్డి', aliases: ['endu gaddi', 'dry grass'], units: ['bundle', 'kg', 'tonne', 'trolley'], priceHint: 50, priceUnit: 'bundle' },
+  { id: 'groundnut-gaddi', categoryId: 'fodder', nameEn: 'Groundnut gaddi', nameTe: 'వేరుశెనగ గడ్డి', aliases: ['verusenaga gaddi', 'groundnut haulms'], units: ['bundle', 'tonne'], priceHint: 40, priceUnit: 'bundle' },
   // Grains
   { id: 'paddy', categoryId: 'grains', nameEn: 'Paddy', nameTe: 'వరి', aliases: ['vari', 'paddy'], units: ['kg', 'quintal', 'tonne', 'bag'], priceHint: 2200, priceUnit: 'quintal' },
   { id: 'rice', categoryId: 'grains', nameEn: 'Rice', nameTe: 'బియ్యం', aliases: ['rice', 'biyyam'], units: ['kg', 'quintal', 'bag'], priceHint: 4800, priceUnit: 'quintal' },
@@ -79,12 +85,21 @@ export const CROPS: Crop[] = [
   { id: 'brinjal', categoryId: 'vegetables', nameEn: 'Brinjal', nameTe: 'వంకాయ', aliases: ['brinjal', 'vankaya'], units: ['kg', 'crate'], priceHint: 30, priceUnit: 'kg' },
   { id: 'okra', categoryId: 'vegetables', nameEn: 'Okra', nameTe: 'బెండకాయ', aliases: ['okra', 'bendakaya'], units: ['kg', 'crate'], priceHint: 40, priceUnit: 'kg' },
   { id: 'potato', categoryId: 'vegetables', nameEn: 'Potato', nameTe: 'బంగాళదుంప', aliases: ['potato'], units: ['kg', 'bag'], priceHint: 28, priceUnit: 'kg' },
+  { id: 'cabbage', categoryId: 'vegetables', nameEn: 'Cabbage', nameTe: 'క్యాబేజీ', aliases: ['cabbage'], units: ['kg', 'bag'], priceHint: 25, priceUnit: 'kg' },
+  { id: 'carrot', categoryId: 'vegetables', nameEn: 'Carrot', nameTe: 'క్యారెట్', aliases: ['carrot'], units: ['kg', 'bag'], priceHint: 40, priceUnit: 'kg' },
+  { id: 'beans', categoryId: 'vegetables', nameEn: 'Beans', nameTe: 'చిక్కుడుకాయ', aliases: ['beans', 'chikkudukaya'], units: ['kg'], priceHint: 60, priceUnit: 'kg' },
+  { id: 'cucumber', categoryId: 'vegetables', nameEn: 'Cucumber', nameTe: 'దోసకాయ', aliases: ['cucumber', 'dosakaya'], units: ['kg'], priceHint: 30, priceUnit: 'kg' },
+  { id: 'drumstick', categoryId: 'vegetables', nameEn: 'Drumstick', nameTe: 'మునగకాయ', aliases: ['drumstick', 'munagakaya'], units: ['kg', 'bundle'], priceHint: 80, priceUnit: 'kg' },
   // Fruits
   { id: 'banana', categoryId: 'fruits', nameEn: 'Banana', nameTe: 'అరటి', aliases: ['banana', 'arati'], units: ['kg', 'dozen', 'piece'], priceHint: 60, priceUnit: 'dozen' },
   { id: 'mango', categoryId: 'fruits', nameEn: 'Mango', nameTe: 'మామిడి', aliases: ['mango', 'mamidi'], units: ['kg', 'crate', 'piece'], priceHint: 70, priceUnit: 'kg' },
   { id: 'papaya', categoryId: 'fruits', nameEn: 'Papaya', nameTe: 'బొప్పాయి', aliases: ['papaya', 'bobbaya'], units: ['kg', 'piece'], priceHint: 25, priceUnit: 'kg' },
   { id: 'guava', categoryId: 'fruits', nameEn: 'Guava', nameTe: 'జామ', aliases: ['guava', 'jama'], units: ['kg', 'crate'], priceHint: 45, priceUnit: 'kg' },
   { id: 'watermelon', categoryId: 'fruits', nameEn: 'Watermelon', nameTe: 'పుచ్చకాయ', aliases: ['watermelon', 'puchakaya'], units: ['kg', 'piece'], priceHint: 80, priceUnit: 'piece' },
+  { id: 'apple', categoryId: 'fruits', nameEn: 'Apple', nameTe: 'యాపిల్', aliases: ['apple'], units: ['kg', 'crate', 'piece'], priceHint: 180, priceUnit: 'kg' },
+  { id: 'pineapple', categoryId: 'fruits', nameEn: 'Pineapple', nameTe: 'అనాస', aliases: ['pineapple'], units: ['kg', 'piece'], priceHint: 40, priceUnit: 'kg' },
+  { id: 'pomegranate', categoryId: 'fruits', nameEn: 'Pomegranate', nameTe: 'దానిమ్మ', aliases: ['pomegranate', 'danimma'], units: ['kg', 'crate', 'bag'], priceHint: 120, priceUnit: 'kg' },
+  { id: 'sweet-lime', categoryId: 'fruits', nameEn: 'Sweet lime', nameTe: 'బత్తాయి', aliases: ['battayi', 'mosambi'], units: ['kg', 'bag'], priceHint: 60, priceUnit: 'kg' },
   // Dry fodder
   { id: 'paddy-straw', categoryId: 'dryfodder', nameEn: 'Paddy straw', nameTe: 'వరి గడ్డి', aliases: ['vari gaddi', 'straw'], units: ['bundle', 'kg', 'tonne', 'trolley'], priceHint: 45, priceUnit: 'bundle' },
   { id: 'hay', categoryId: 'dryfodder', nameEn: 'Hay', nameTe: 'ఎండు గడ్డి', aliases: ['hay'], units: ['bundle', 'kg', 'tonne'], priceHint: 50, priceUnit: 'bundle' },
@@ -99,10 +114,23 @@ export const CROPS: Crop[] = [
   { id: 'marigold', categoryId: 'flowers', nameEn: 'Marigold', nameTe: 'బంతి', aliases: ['marigold', 'banti'], units: ['kg', 'bundle'], priceHint: 120, priceUnit: 'kg' },
   { id: 'jasmine', categoryId: 'flowers', nameEn: 'Jasmine', nameTe: 'మల్లె', aliases: ['jasmine', 'malle'], units: ['kg', 'bundle'], priceHint: 400, priceUnit: 'kg' },
   { id: 'rose', categoryId: 'flowers', nameEn: 'Rose', nameTe: 'గులాబీ', aliases: ['rose', 'gulabi'], units: ['kg', 'bundle', 'piece'], priceHint: 300, priceUnit: 'kg' },
+  // Pickles
+  { id: 'mango-pickle', categoryId: 'pickles', nameEn: 'Mango pickle', nameTe: 'మామిడి ఆవకాయ', aliases: ['avakaya', 'mango pickle'], units: ['kg', 'jar'], priceHint: 420, priceUnit: 'kg' },
+  { id: 'lemon-pickle', categoryId: 'pickles', nameEn: 'Lemon pickle', nameTe: 'నిమ్మకాయ పచ్చడి', aliases: ['nimmakaya', 'lemon pickle'], units: ['kg', 'jar'], priceHint: 380, priceUnit: 'kg' },
+  { id: 'gongura-pickle', categoryId: 'pickles', nameEn: 'Gongura pickle', nameTe: 'గోంగూర పచ్చడి', aliases: ['gongura', 'sorrel pickle'], units: ['kg', 'jar'], priceHint: 400, priceUnit: 'kg' },
+  { id: 'tomato-pickle', categoryId: 'pickles', nameEn: 'Tomato pickle', nameTe: 'టమాటో పచ్చడి', aliases: ['tomato pickle'], units: ['kg', 'jar'], priceHint: 320, priceUnit: 'kg' },
+  { id: 'garlic-pickle', categoryId: 'pickles', nameEn: 'Garlic pickle', nameTe: 'వెల్లుల్లి పచ్చడి', aliases: ['vellulli', 'garlic pickle'], units: ['kg', 'jar'], priceHint: 450, priceUnit: 'kg' },
+  { id: 'mixed-pickle', categoryId: 'pickles', nameEn: 'Mixed pickle', nameTe: 'మిక్స్ పచ్చడి', aliases: ['mixed pickle'], units: ['kg', 'jar'], priceHint: 400, priceUnit: 'kg' },
+  // Organic inputs
+  { id: 'vermicompost', categoryId: 'organic', nameEn: 'Vermicompost', nameTe: 'వర్మీ కంపోస్ట్', aliases: ['vermicompost', 'compost'], units: ['bag', 'kg', 'tonne'], priceHint: 400, priceUnit: 'bag' },
+  { id: 'cow-dung', categoryId: 'organic', nameEn: 'Cow dung', nameTe: 'ఆవు పేడ', aliases: ['cow dung', 'petti'], units: ['trolley', 'bag', 'kg'], priceHint: 1500, priceUnit: 'trolley' },
+  { id: 'goat-manure', categoryId: 'organic', nameEn: 'Goat manure', nameTe: 'మేక పేడ', aliases: ['goat manure'], units: ['bag', 'kg'], priceHint: 300, priceUnit: 'bag' },
+  { id: 'neem-cake', categoryId: 'organic', nameEn: 'Neem cake', nameTe: 'వేప పిండి', aliases: ['neem cake', 'vepa pindi'], units: ['bag', 'kg'], priceHint: 1200, priceUnit: 'bag' },
+  { id: 'neem-oil', categoryId: 'organic', nameEn: 'Neem oil', nameTe: 'వేప నూనె', aliases: ['neem oil'], units: ['litre', 'jar'], priceHint: 350, priceUnit: 'litre' },
+  { id: 'cow-urine', categoryId: 'organic', nameEn: 'Cow urine', nameTe: 'ఆవు మూత్రం', aliases: ['cow urine', 'gomutra'], units: ['litre', 'jar'], priceHint: 60, priceUnit: 'litre' },
+  { id: 'bio-fertilizer', categoryId: 'organic', nameEn: 'Bio fertilizer', nameTe: 'జీవ ఎరువులు', aliases: ['bio fertilizer', 'jeeva eruvulu'], units: ['kg', 'bag', 'litre'], priceHint: 250, priceUnit: 'kg' },
 ]
 
-export const CAT_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))
-export const CROP_BY_ID = Object.fromEntries(CROPS.map((c) => [c.id, c]))
 export const VILLAGE_BY_ID = Object.fromEntries(VILLAGES.map((v) => [v.id, v]))
 
 export function villageName(v: Village | undefined, lang: Lang) {
@@ -197,10 +225,17 @@ export const SEED_LISTINGS: Listing[] = [
     delivery: { enabled: true, maxKm: 15, fee: 400, villages: ['v_nandi'] },
   }),
   mk('l_brinjal_ramu', 'u_ramu', 'brinjal', 'v_rudrapur', 80, 'kg', undefined, 30, '/crops/vegetables.jpg', 1),
-]
-
-export const TRANSPORT_DIRECTORY = [
-  { name: 'Anjaneyulu', phone: '9849000011', vehicle: 'Tractor trolley', capacity: 'Up to 3 tonnes', mandal: 'Pedakurapadu' },
-  { name: 'Srinivas', phone: '9959000022', vehicle: 'Mini truck (Tata Ace)', capacity: 'Up to 1 tonne', mandal: 'Sattenapalli' },
-  { name: 'Ravi Kumar', phone: '9705000033', vehicle: 'Bullock cart', capacity: 'Up to 500 kg', mandal: 'Pedakurapadu' },
+  mk('l_vermicompost_ramu', 'u_ramu', 'vermicompost', 'v_rudrapur', 40, 'bag', 50, 400, '/crops/fertilizer.jpg', 2, {
+    delivery: { enabled: true, maxKm: 15, fee: 350, villages: ['v_rudrapur', 'v_nandi'] },
+  }),
+  mk('l_cowdung_venkat', 'u_venkat', 'cow-dung', 'v_kolluru', 6, 'trolley', 800, 1500, '/crops/fertilizer.jpg', 5),
+  mk('l_neemcake_lakshmi', 'u_lakshmi', 'neem-cake', 'v_nandi', 25, 'bag', 40, 1200, '/crops/fertilizer.jpg', 7),
+  mk('l_mangopickle_lakshmi', 'u_lakshmi', 'mango-pickle', 'v_nandi', 30, 'kg', undefined, 420, '/crops/pickles.jpg', 3, {
+    delivery: { enabled: true, maxKm: 12, fee: 0, villages: ['v_nandi', 'v_rudrapur'] },
+  }),
+  mk('l_gongura_ramu', 'u_ramu', 'gongura-pickle', 'v_rudrapur', 18, 'kg', undefined, 400, '/crops/pickles.jpg', 4),
+  mk('l_apple_venkat', 'u_venkat', 'apple', 'v_kolluru', 20, 'crate', 20, 3400, '/crops/apple.jpg', 6),
+  mk('l_pineapple_venkat', 'u_venkat', 'pineapple', 'v_kolluru', 60, 'kg', undefined, 40, '/crops/pineapple.jpg', 3),
+  mk('l_groundnutgaddi_ramu', 'u_ramu', 'groundnut-gaddi', 'v_rudrapur', 90, 'bundle', 10, 40, '/crops/dryfodder.jpg', 2),
+  mk('l_cabbage_lakshmi', 'u_lakshmi', 'cabbage', 'v_nandi', 70, 'kg', undefined, 25, '/crops/vegetables.jpg', 1),
 ]

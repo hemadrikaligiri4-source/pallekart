@@ -5,6 +5,8 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     @apply bg-[#e7ecdf] text-stone-900 antialiased;
@@ -16,7 +18,10 @@
 
 @layer components {
   .app-shell {
-    @apply relative mx-auto flex min-h-[100dvh] w-full max-w-md flex-col bg-cream shadow-2xl;
+    @apply relative mx-auto flex min-h-screen w-full max-w-md flex-col bg-cream shadow-2xl;
+    min-height: 100dvh;
+    /* Keep content below the notch when the app runs from the iPhone home screen. */
+    padding-top: env(safe-area-inset-top);
   }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-leaf-700 px-5 py-3.5 text-[15px] font-semibold text-white shadow-sm transition hover:bg-leaf-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500 disabled:shadow-none;
@@ -42,8 +47,9 @@
   .label {
     @apply mb-1.5 block text-sm font-medium text-stone-600;
   }
+  /* 16px stops iPhone Safari from zooming in when a field gets focus. */
   .input {
-    @apply w-full rounded-xl border border-stone-300 bg-white px-3.5 py-3 text-[15px] text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-leaf-600 focus:ring-2 focus:ring-leaf-100;
+    @apply w-full rounded-xl border border-stone-300 bg-white px-3.5 py-3 text-base text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-leaf-600 focus:ring-2 focus:ring-leaf-100;
   }
   .section-title {
     @apply text-[17px] font-bold tracking-tight text-stone-900;

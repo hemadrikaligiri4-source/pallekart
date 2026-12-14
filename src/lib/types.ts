@@ -10,6 +10,8 @@ export type Unit =
   | 'trolley'
   | 'dozen'
   | 'piece'
+  | 'jar'
+  | 'litre'
 export type Mode = 'PICKUP' | 'SELLER_DELIVERY'
 export type SellerStatus = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED'
 
@@ -26,6 +28,8 @@ export type User = {
   rating: number
   deals: number
   createdAt: string
+  /** Firebase Cloud Messaging device token, saved when the user allows alerts. */
+  fcmToken?: string
 }
 
 export type Village = {
@@ -55,8 +59,13 @@ export type Crop = {
   nameTe: string
   aliases: string[]
   units: Unit[]
+  /** App base price, in priceUnit. The app sets this, not the seller. */
   priceHint: number
   priceUnit: Unit
+  /** Lowest price a seller may set, in priceUnit. Empty means auto band. */
+  priceMin?: number
+  /** Highest price a seller may set, in priceUnit. Empty means auto band. */
+  priceMax?: number
 }
 
 export type Delivery = {
@@ -128,10 +137,8 @@ export type PurchaseRequest = {
 }
 
 export type OrderStatus =
+  | 'AWAITING_SELLER'
   | 'CONFIRMED'
-  | 'PREPARING'
-  | 'ON_THE_WAY'
-  | 'ARRIVED'
   | 'HANDOVER_PENDING'
   | 'COMPLETED'
   | 'DISPUTED'
@@ -155,13 +162,20 @@ export type Order = {
   total: number
   villageId: string
   address: string
-  code: string
+  /** 6-digit order confirmation code. The buyer reads it to the seller on the phone. */
+  confirmCode: string
+  /** 4-digit code the buyer gives after delivery. The seller enters it to close the order. */
+  deliveryCode: string
+  /** Set when the seller checks the buyer location and stock. Phone numbers unlock then. */
+  sellerConfirmedAt?: string
+  phoneUnlockedAt?: string
   status: OrderStatus
   events: OrderEvent[]
   actualQty?: number
+  paymentMode?: 'CASH' | 'UPI'
+  paymentStatus?: 'PENDING' | 'PAID'
   ticketId?: string
   ticketNote?: string
-  sellerReadyAt?: string
   createdAt: string
 }
 
@@ -180,4 +194,20 @@ export type Draft = {
   neededDate?: string
   villageId?: string
   radius?: number
+  /** Exact point from the phone GPS, or from a landmark search. */
+  lat?: number
+  lng?: number
+  landmark?: string
+}
+
+export type AppNotification = {
+  id: string
+  userId: string
+  titleEn: string
+  titleTe: string
+  bodyEn: string
+  bodyTe: string
+  link: string
+  at: string
+  read: boolean
 }

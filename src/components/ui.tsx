@@ -62,7 +62,7 @@ export function ScreenHeader({
   right?: ReactNode
 }) {
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-stone-200/70 bg-cream/95 px-4 py-3 backdrop-blur">
+    <div className="sticky top-[env(safe-area-inset-top)] z-20 flex items-center gap-3 border-b border-stone-200/70 bg-cream/95 px-4 py-3 backdrop-blur">
       {back && (
         <Link
           to={back}
@@ -99,10 +99,8 @@ const STATUS: Record<string, { en: string; te: string; cls: string }> = {
   REQUESTED: { en: 'Waiting', te: 'వేచి ఉంది', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
   COUNTER_OFFERED: { en: 'New offer', te: 'కొత్త ఆఫర్', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
   SELLER_ACCEPTED: { en: 'Ready to confirm', te: 'మీరు ఖరారు చేయాలి', cls: 'bg-leaf-100 text-leaf-800 border-leaf-200' },
+  AWAITING_SELLER: { en: 'Seller check', te: 'విక్రేత చెక్', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
   CONFIRMED: { en: 'Confirmed', te: 'ఖరారు', cls: 'bg-leaf-100 text-leaf-800 border-leaf-200' },
-  PREPARING: { en: 'Preparing', te: 'సిద్ధం చేస్తున్నారు', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
-  ON_THE_WAY: { en: 'On the way', te: 'దారిలో ఉంది', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
-  ARRIVED: { en: 'Arrived', te: 'చేరుకున్నారు', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
   HANDOVER_PENDING: { en: 'Handover', te: 'అప్పగింత', cls: 'bg-violet-50 text-violet-800 border-violet-200' },
   COMPLETED: { en: 'Completed', te: 'పూర్తయింది', cls: 'bg-stone-100 text-stone-700 border-stone-200' },
   CANCELLED: { en: 'Cancelled', te: 'రద్దు', cls: 'bg-stone-100 text-stone-500 border-stone-200' },

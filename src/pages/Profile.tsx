@@ -33,9 +33,11 @@ export default function Profile() {
                 {villageLabel(village, state.lang)}
               </p>
             </div>
-            <StatusPill status={user.phoneVerified ? 'VERIFIED' : 'PENDING'} />
           </div>
           <div className="mt-3 flex flex-wrap gap-1.5">
+            <span className={user.phoneVerified ? 'rounded-full bg-leaf-50 px-2.5 py-1 text-[11px] font-semibold text-leaf-800' : 'rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800'}>
+              {user.phoneVerified ? L('Phone verified', 'ఫోన్ ధృవీకరించబడింది') : L('Phone not verified', 'ఫోన్ ధృవీకరణ లేదు')}
+            </span>
             {user.roles.map((r) => (
               <span key={r} className="rounded-full bg-leaf-50 px-2.5 py-1 text-[11px] font-semibold text-leaf-800">
                 {r === 'BUYER' ? L('Buyer', 'కొనుగోలుదారు') : r === 'SELLER' ? L('Seller', 'విక్రేత') : L('Admin', 'అడ్మిన్')}

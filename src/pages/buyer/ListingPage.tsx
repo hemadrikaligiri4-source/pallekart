@@ -1,21 +1,18 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BadgeCheck, CalendarDays, Clock, MapPin, Truck, Weight } from 'lucide-react'
-import { CROP_BY_ID, VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
+import { VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
 import { freeQty, useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Note, ScreenHeader, Stars, StatusPill } from '../../components/ui'
-import { TransportSheet } from '../../components/TransportSheet'
 import { Distance } from '../../components/ListingCard'
-import { deliveryEligible, distanceKm } from '../../lib/listing'
-import { money, shortDate } from '../../lib/format'
+import { deliveryEligible, distanceKm, perKgPrice } from '../../lib/listing'
+import { mapsLink, money, shortDate } from '../../lib/format'
 
 export default function ListingPage() {
   const { id } = useParams()
-  const { state, user } = useApp()
+  const { state, user, findCrop } = useApp()
   const L = useL()
   const nav = useNavigate()
-  const [transport, setTransport] = useState(false)
   const listing = state.listings.find((l) => l.id === id)
 
   if (!listing)
@@ -26,13 +23,14 @@ export default function ListingPage() {
       </AppFrame>
     )
 
-  const crop = CROP_BY_ID[listing.cropId]
+  const crop = findCrop(listing.cropId)
   const seller = state.users.find((u) => u.id === listing.sellerId)
   const village = VILLAGE_BY_ID[listing.villageId]
   const buyerVillage = state.draft.villageId ?? user?.villageId ?? 'v_rudrapur'
   const km = distanceKm(buyerVillage, listing.villageId)
   const eligibleDelivery = deliveryEligible(listing, buyerVillage)
   const own = listing.sellerId === user?.id
+  const perKg = listing.unit === 'kg' ? null : perKgPrice(listing)
 
   return (
     <AppFrame>
@@ -50,6 +48,11 @@ export default function ListingPage() {
               <p className="text-xs text-white/80">
                 {listing.negotiable ? L('Price is negotiable', 'ధర మాట్లాడుకోవచ్చు') : L('Fixed price', 'ఖచ్చిత ధర')}
               </p>
+              {perKg ? (
+                <p className="mt-0.5 text-[11px] font-medium text-white/90">
+                  ≈ {money(perKg)} / {L('kg', 'కి.లో')}
+                </p>
+              ) : null}
             </div>
             <StatusPill status={listing.status} />
           </div>
@@ -67,6 +70,12 @@ export default function ListingPage() {
               {freeQty(listing)} {unitLabel(listing.unit, state.lang)} {L('free', 'అందుబాటులో')}
             </span>
           </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-stone-500">
+            {L('The farmer sets this price. The app only shows it.', 'ఈ ధరను రైతే నిర్ణయిస్తారు. యాప్ దాన్ని చూపిస్తుంది మాత్రమే.')}
+            {freeQty(listing) >= 5
+              ? L(` Bulk orders available: up to ${freeQty(listing)} ${unitLabel(listing.unit, 'en')} in this lot.`, ` బల్క్ ఆర్డర్లు ఉన్నాయి: ఈ లాట్‌లో ${freeQty(listing)} ${unitLabel(listing.unit, 'te')} వరకు.`)
+              : ''}
+          </p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-stone-600">
             <span className="inline-flex items-center gap-1.5">
               <Weight size={14} className="text-stone-400" />
@@ -118,6 +127,14 @@ export default function ListingPage() {
           <p className="mt-1 text-xs leading-relaxed text-stone-600">
             {villageLabel(village, state.lang)} · {listing.landmark}
           </p>
+          <a
+            href={mapsLink(village?.lat ?? 0, village?.lng ?? 0)}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-ghost mt-2 py-2 text-xs"
+          >
+            <MapPin size={13} /> {L('Open in Maps', 'మ్యాప్‌లో చూడండి')}
+          </a>
           <div className="mt-2">
             <Note tone="amber">
               {L(
@@ -150,13 +167,10 @@ export default function ListingPage() {
                   `విక్రేత మీ ఊరికి డెలివరీ చేయగలరు. ఫీజు ${money(listing.delivery.fee)}${listing.delivery.fee === 0 ? ' (ఉచితం)' : ''}. లోడింగ్ సహాయం: ${listing.loading === 'INCLUDED' ? 'ఉచితం' : 'ఫోన్‌లో మాట్లాడుకోండి'}.`,
                 )
               : L(
-                  'This seller does not deliver to your village. You can collect from the farm, or hire a local vehicle.',
-                  'ఈ విక్రేత మీ ఊరికి డెలివరీ చేయరు. మీరు పొలం నుంచి తీసుకోవచ్చు, లేదా స్థానిక వాహనం అద్దెకు తీసుకోవచ్చు.',
+                  'This seller does not deliver to your village. You can collect from the farm.',
+                  'ఈ విక్రేత మీ ఊరికి డెలివరీ చేయరు. మీరు పొలం నుంచి తీసుకోవచ్చు.',
                 )}
           </p>
-          <button onClick={() => setTransport(true)} className="mt-2 text-[12px] font-semibold text-leaf-800 underline-offset-2 hover:underline">
-            {L('Need a vehicle? See local transport numbers', 'వాహనం కావాలా? స్థానిక రవాణా నంబర్లు చూడండి')}
-          </button>
         </div>
 
         <p className="px-1 text-[11px] leading-relaxed text-stone-400">
@@ -177,7 +191,6 @@ export default function ListingPage() {
         )}
       </div>
 
-      <TransportSheet open={transport} onClose={() => setTransport(false)} />
     </AppFrame>
   )
 }

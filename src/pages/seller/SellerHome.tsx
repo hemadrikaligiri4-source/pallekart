@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AlarmClock, ArrowRight, Layers, Package, Plus, RefreshCw, ShoppingBag } from 'lucide-react'
-import { CROP_BY_ID, VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
+import { VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
 import { freeQty, useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Empty, Note, StatusPill, cx } from '../../components/ui'
@@ -10,7 +10,7 @@ import { money, timeAgo } from '../../lib/format'
 type Tab = 'requests' | 'listings' | 'orders'
 
 export default function SellerHome() {
-  const { state, user, switchRole, reconfirmListing, toggleListing } = useApp()
+  const { state, user, findCrop, switchRole, reconfirmListing, toggleListing } = useApp()
   const L = useL()
   const nav = useNavigate()
   const [tab, setTab] = useState<Tab>('requests')
@@ -81,7 +81,7 @@ export default function SellerHome() {
           {tab === 'requests' && (
             <>
               {requests.map((r) => {
-                const crop = CROP_BY_ID[r.cropId]
+                const crop = findCrop(r.cropId)
                 const buyer = state.users.find((u) => u.id === r.buyerId)
                 return (
                   <Link key={r.id} to={`/s/request/${r.id}`} className="card block p-3.5">
@@ -116,7 +116,7 @@ export default function SellerHome() {
           {tab === 'listings' && (
             <>
               {listings.map((l) => {
-                const crop = CROP_BY_ID[l.cropId]
+                const crop = findCrop(l.cropId)
                 return (
                   <div key={l.id} className="card p-3">
                     <div className="flex gap-3">
@@ -155,7 +155,7 @@ export default function SellerHome() {
           {tab === 'orders' && (
             <>
               {orders.slice(0, 6).map((o) => {
-                const crop = CROP_BY_ID[o.cropId]
+                const crop = findCrop(o.cropId)
                 return (
                   <Link key={o.id} to={`/s/order/${o.id}`} className="card flex items-center gap-3 p-3">
                     <img src={state.listings.find((l) => l.id === o.listingId)?.photos[0] ?? '/crops/gaddi.jpg'} alt="" className="h-12 w-12 rounded-lg object-cover" />

@@ -71,5 +71,5 @@ export function convertQty(qty: number, from: Unit, to: Unit, specKg?: number): 
 }
 
 export function mapsLink(lat: number, lng: number) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
 }

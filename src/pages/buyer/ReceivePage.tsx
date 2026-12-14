@@ -1,29 +1,28 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Store, Truck, Wrench } from 'lucide-react'
-import { CROP_BY_ID, VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
+import { LocateFixed, Store, Truck } from 'lucide-react'
+import { VILLAGE_BY_ID, unitLabel, villageLabel } from '../../lib/data'
 import { useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Note, PriceRow, ScreenHeader, cx } from '../../components/ui'
-import { TransportSheet } from '../../components/TransportSheet'
 import { deliveryEligible, distanceKm } from '../../lib/listing'
 import { convertQty, money, shortDate } from '../../lib/format'
 import type { Mode } from '../../lib/types'
 
 export default function ReceivePage() {
   const { id } = useParams()
-  const { state, user, placeRequest } = useApp()
+  const { state, user, placeRequest, findCrop } = useApp()
   const L = useL()
   const nav = useNavigate()
   const [mode, setMode] = useState<Mode>('PICKUP')
   const [address, setAddress] = useState('')
   const [note, setNote] = useState('')
-  const [transport, setTransport] = useState(false)
+  const [offer, setOffer] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
   const listing = state.listings.find((l) => l.id === id)
-  const crop = listing ? CROP_BY_ID[listing.cropId] : undefined
+  const crop = listing ? findCrop(listing.cropId) : undefined
   const villageId = state.draft.villageId ?? user?.villageId ?? 'v_rudrapur'
   const village = VILLAGE_BY_ID[villageId]
   const km = listing ? distanceKm(villageId, listing.villageId) : 0
@@ -43,7 +42,11 @@ export default function ReceivePage() {
 
   const unitPrice = listing.price
   const deliveryFee = mode === 'SELLER_DELIVERY' ? listing.delivery.fee : 0
-  const subtotal = unitPrice * orderQty
+  const askText = offer ?? String(unitPrice)
+  const ask = Number(askText) || 0
+  const lowestAsk = Math.round(unitPrice * 0.6)
+  const askBad = listing.negotiable && (ask <= 0 || ask < lowestAsk || ask > unitPrice)
+  const subtotal = ask * orderQty
 
   function send() {
     if (!user) return
@@ -57,9 +60,10 @@ export default function ReceivePage() {
         mode,
         deliveryFee,
         villageId,
-        address: address || `${village?.nameEn} village`,
+        address: address || state.draft.landmark || `${village?.nameEn} village`,
         neededDate: state.draft.neededDate ?? new Date().toISOString().slice(0, 10),
         note: note || undefined,
+        askPrice: listing!.negotiable ? ask : undefined,
       })
       nav(`/b/request/${req.id}`, { replace: true })
     } catch (err) {
@@ -117,23 +121,26 @@ export default function ReceivePage() {
           price={eligible ? (listing.delivery.fee === 0 ? L('Free', 'ఉచితం') : money(listing.delivery.fee)) : L('Not available', 'లేదు')}
         />
 
-        <div className="card flex items-start gap-3 p-4 opacity-80">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-stone-100 text-stone-500">
-            <Wrench size={17} />
+        <div className="card flex items-start gap-3 p-4">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-leaf-50 text-leaf-800">
+            <LocateFixed size={17} />
           </span>
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-stone-700">{L('Arrange a vehicle', 'వాహనం ఏర్పాటు చేసుకోండి')}</p>
-            <p className="mt-0.5 text-xs text-stone-500">{L('Phase 2. For now, call a local vehicle directly.', 'దశ 2. ఇప్పుడు స్థానిక వాహనానికి నేరుగా కాల్ చేయండి.')}</p>
-            <button onClick={() => setTransport(true)} className="mt-1 text-[11px] font-semibold text-leaf-800 underline">
-              {L('See local transport numbers', 'స్థానిక రవాణా నంబర్లు')}
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-stone-800">{L('Your location', 'మీ లొకేషన్')}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-stone-500">
+              {state.draft.landmark
+                ? state.draft.landmark
+                : L(`${village?.nameEn} village, ${km} km from the farm.`, `${village?.nameTe} · పొలం నుంచి ${km} కి.మీ.`)}
+            </p>
+            <button onClick={() => nav('/b/location')} className="mt-1 text-[11px] font-semibold text-leaf-800 underline">
+              {L('Use my location or search a landmark', 'నా లొకేషన్ లేదా గుర్తు వెతకండి')}
             </button>
           </div>
-          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[10px] font-semibold text-stone-500">{L('Soon', 'త్వరలో')}</span>
         </div>
 
         {mode === 'SELLER_DELIVERY' && (
           <div className="card p-4">
-            <p className="text-sm font-semibold">{L('Delivery address', 'డెలివరీ చిరునామా')}</p>
+            <p className="text-sm font-semibold">{L('Delivery details', 'డెలివరీ వివరాలు')}</p>
             <p className="mt-0.5 text-[11px] text-stone-500">
               {villageLabel(village, state.lang)} · {L('exact house details', 'ఇంటి వివరాలు')}
             </p>
@@ -146,10 +153,45 @@ export default function ReceivePage() {
           </div>
         )}
 
+        {listing.negotiable ? (
+          <div className="card p-4">
+            <p className="text-sm font-semibold">{L('Your price offer', 'మీ ధర ఆఫర్')}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-stone-500">
+              {L(
+                `Seller asks ${money(unitPrice)}. You can offer ${money(lowestAsk)} to ${money(unitPrice)} per ${unitLabel(listing.unit, 'en')}. The seller can accept or send a counter-offer.`,
+                `విక్రేత ${money(unitPrice)} అడుగుతున్నారు. మీరు ${money(lowestAsk)} నుంచి ${money(unitPrice)} వరకు ఆఫర్ చేయవచ్చు (ఒక ${unitLabel(listing.unit, 'te')} కి). విక్రేత ఒప్పుకోవచ్చు లేదా కౌంటర్ ఆఫర్ పంపవచ్చు.`,
+              )}
+            </p>
+            <input
+              className="input mt-2"
+              inputMode="decimal"
+              value={askText}
+              onChange={(e) => setOffer(e.target.value)}
+              placeholder={L('Your price per unit', 'మీ ధర (యూనిట్‌కు)')}
+            />
+            {askBad ? (
+              <p className="mt-1 text-[11px] font-medium text-red-600">
+                {L(
+                  `Enter a price between ${money(lowestAsk)} and ${money(unitPrice)}.`,
+                  `${money(lowestAsk)} నుంచి ${money(unitPrice)} మధ్య ధర రాయండి.`,
+                )}
+              </p>
+            ) : ask < unitPrice ? (
+              <p className="mt-1 text-[11px] font-medium text-leaf-800">
+                {L(`You ask ${money(unitPrice - ask)} less per unit.`, `మీరు యూనిట్‌కు ${money(unitPrice - ask)} తక్కువ అడుగుతున్నారు.`)}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <Note>
+            {L('Fixed price. The seller does not negotiate on this lot.', 'ఖచ్చిత ధర. ఈ లాట్‌పై విక్రేత మాట్లాడరు.')}
+          </Note>
+        )}
+
         <div className="card p-4">
           <p className="text-sm font-semibold">{L('Price breakdown', 'ధర వివరాలు')}</p>
           <div className="mt-2 divide-y divide-stone-100">
-            <PriceRow label={`${orderQty} ${unitLabel(listing.unit, state.lang)} × ${money(unitPrice)}`} value={money(subtotal)} />
+            <PriceRow label={`${orderQty} ${unitLabel(listing.unit, state.lang)} × ${money(ask)}`} value={money(subtotal)} />
             <PriceRow label={L('Delivery fee', 'డెలివరీ ఛార్జీ')} value={mode === 'SELLER_DELIVERY' ? money(deliveryFee) : money(0)} />
             <PriceRow label={L('Loading help', 'లోడింగ్ సహాయం')} value={listing.loading === 'INCLUDED' ? L('Included', 'ఉచితం') : L('Agree', 'మాట్లాడుకోండి')} />
             <PriceRow label={L('Total (crop + delivery)', 'మొత్తం (పంట + డెలివరీ)')} value={money(subtotal + deliveryFee)} strong />
@@ -174,7 +216,7 @@ export default function ReceivePage() {
       </div>
 
       <div className="sticky bottom-[64px] z-20 border-t border-stone-200 bg-cream/95 p-3 backdrop-blur">
-        <Btn onClick={send} disabled={sending}>
+        <Btn onClick={send} disabled={sending || askBad || ask <= 0 || (listing.negotiable && ask > unitPrice)}>
           {L('Send request', 'రిక్వెస్ట్ పంపండి')} · {money(subtotal + deliveryFee)}
         </Btn>
         <p className="mt-1 text-center text-[10px] text-stone-400">
@@ -182,7 +224,6 @@ export default function ReceivePage() {
         </p>
       </div>
 
-      <TransportSheet open={transport} onClose={() => setTransport(false)} />
     </AppFrame>
   )
 }

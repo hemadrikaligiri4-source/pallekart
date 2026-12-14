@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
-import { CAT_BY_ID, CROPS, unitLabel } from '../../lib/data'
+import { unitLabel } from '../../lib/data'
 import { useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Empty } from '../../components/ui'
@@ -10,8 +10,8 @@ export default function CategoryPage() {
   const { catId } = useParams()
   const { state } = useApp()
   const L = useL()
-  const cat = CAT_BY_ID[catId ?? '']
-  const crops = CROPS.filter((c) => c.categoryId === catId)
+  const cat = state.categories.find((c) => c.id === catId)
+  const crops = state.crops.filter((c) => c.categoryId === catId)
 
   if (!cat) {
     return (

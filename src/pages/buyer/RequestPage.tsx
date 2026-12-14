@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Clock, Phone, Timer } from 'lucide-react'
-import { CROP_BY_ID, VILLAGE_BY_ID, unitLabel } from '../../lib/data'
+import { VILLAGE_BY_ID, unitLabel } from '../../lib/data'
 import { useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Note, PriceRow, ScreenHeader, StatusPill } from '../../components/ui'
@@ -9,7 +9,7 @@ import { countdown, money, shortDate } from '../../lib/format'
 
 export default function RequestPage() {
   const { id } = useParams()
-  const { state, user, cancelRequest, acceptRequest, acceptCounter, confirmRequest } = useApp()
+  const { state, user, findCrop, cancelRequest, acceptRequest, acceptCounter, confirmRequest } = useApp()
   const L = useL()
   const nav = useNavigate()
   const [error, setError] = useState('')
@@ -24,7 +24,7 @@ export default function RequestPage() {
       </AppFrame>
     )
 
-  const crop = CROP_BY_ID[req.cropId]
+  const crop = findCrop(req.cropId)
   const seller = state.users.find((u) => u.id === req.sellerId)
   const village = VILLAGE_BY_ID[req.villageId]
   const listing = state.listings.find((l) => l.id === req.listingId)
@@ -76,7 +76,7 @@ export default function RequestPage() {
                 <Timer size={13} /> {L('Expires in', 'గడువు')} {countdown(req.expiresAt, state.lang)}
               </p>
               <div className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-stone-50 p-2.5 text-xs text-stone-500">
-                <Phone size={13} /> {L('Seller phone unlocks after you confirm.', 'మీరు ఖరారు చేసిన తర్వాతే విక్రేత ఫోన్ కనిపిస్తుంది.')}
+                <Phone size={13} /> {L('Seller phone unlocks after the seller checks your village.', 'విక్రేత మీ ఊరు చెక్ చేసిన తర్వాతే వారి ఫోన్ కనిపిస్తుంది.')}
               </div>
             </div>
 
@@ -111,7 +111,7 @@ export default function RequestPage() {
             <div className="card p-4">
               <p className="text-sm font-semibold text-stone-800">{L('Seller sent a new offer', 'విక్రేత కొత్త ఆఫర్ పంపారు')}</p>
               <div className="mt-2 divide-y divide-stone-100">
-                <PriceRow label={L('Your price', 'మీ ధర')} value={`${money(req.price)} / ${unitLabel(req.unit, state.lang)}`} />
+                <PriceRow label={L('Your offer', 'మీ ఆఫర్')} value={`${money(req.price)} / ${unitLabel(req.unit, state.lang)}`} />
                 <PriceRow label={L('New price', 'కొత్త ధర')} value={`${money(req.offer.price)} / ${unitLabel(req.unit, state.lang)}`} />
                 <PriceRow label={L('Quantity', 'పరిమాణం')} value={`${req.offer.qty} ${unitLabel(req.unit, state.lang)}`} />
                 <PriceRow label={L('Delivery fee', 'డెలివరీ ఛార్జీ')} value={money(req.offer.deliveryFee)} />
@@ -135,11 +135,15 @@ export default function RequestPage() {
                 <PriceRow label={L('How you get it', 'రవాణా')} value={req.mode === 'PICKUP' ? L('You collect', 'మీరు తీసుకుంటారు') : L('Seller delivers', 'విక్రేత డెలివరీ')} />
                 <PriceRow label={L('Delivery fee', 'డెలివరీ ఛార్జీ')} value={money(req.deliveryFee)} />
                 <PriceRow label={L('Need on', 'కావాల్సిన తేదీ')} value={shortDate(req.neededDate, state.lang)} />
-                <PriceRow label={L('Total', 'మొత్తం')} value={money(total)} strong />
+                <PriceRow label={L('Payment', 'చెల్లింపు')} value={L('Cash or UPI after delivery', 'డెలివరీ తర్వాత నగదు లేదా UPI')} />
+                <PriceRow label={L('Final total', 'చివరి మొత్తం')} value={money(total)} strong />
               </div>
             </div>
             <Note tone="amber">
-              {L('Free cancel until you confirm. After confirm, cancel only by agreement with the seller.', 'ఖరారు చేసే వరకు ఉచిత రద్దు. ఖరారు తర్వాత విక్రేతతో మాట్లాడి మాత్రమే రద్దు.')}
+              {L(
+                'This is the final amount. It stays fixed after you confirm. Pay cash or UPI only after you get the goods. Free cancel until you confirm.',
+                'ఇదే చివరి మొత్తం. మీరు ఖరారు చేసిన తర్వాత ఇది మారదు. సరుకు అందిన తర్వాతే నగదు లేదా UPI చెల్లించండి. ఖరారు చేసే వరకు ఉచిత రద్దు.',
+              )}
             </Note>
             <Btn onClick={confirm}>{L('Confirm - reserve this stock', 'ఖరారు చేయండి - స్టాక్ రిజర్వ్ అవుతుంది')}</Btn>
             <Btn variant="ghost" onClick={() => { cancelRequest(req.id); nav('/b') }}>{L('Cancel', 'రద్దు')}</Btn>

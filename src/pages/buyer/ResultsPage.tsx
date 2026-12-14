@@ -1,22 +1,22 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SlidersHorizontal } from 'lucide-react'
-import { CROP_BY_ID, VILLAGE_BY_ID, unitLabel } from '../../lib/data'
+import { VILLAGE_BY_ID, unitLabel } from '../../lib/data'
 import { freeQty, useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import ListingCard from '../../components/ListingCard'
 import { Btn, Empty, ScreenHeader, cx } from '../../components/ui'
 import { convertQty } from '../../lib/format'
-import { distanceKm } from '../../lib/listing'
+import { distanceKm, perKgPrice } from '../../lib/listing'
 
 type Sort = 'CHEAP' | 'NEAR' | 'NEW'
 
 export default function ResultsPage() {
-  const { state, user } = useApp()
+  const { state, user, findCrop, setDraft } = useApp()
   const L = useL()
   const nav = useNavigate()
   const [sort, setSort] = useState<Sort>('NEAR')
-  const crop = CROP_BY_ID[state.draft.cropId ?? '']
+  const crop = findCrop(state.draft.cropId)
   const villageId = state.draft.villageId ?? user?.villageId ?? 'v_rudrapur'
   const radius = state.draft.radius ?? 10
   const village = VILLAGE_BY_ID[villageId]
@@ -36,13 +36,30 @@ export default function ResultsPage() {
       .map((l) => ({ l, km: distanceKm(villageId, l.villageId) }))
     rows.sort((a, b) =>
       sort === 'CHEAP'
-        ? a.l.price - b.l.price
+        ? (perKgPrice(a.l) ?? a.l.price) - (perKgPrice(b.l) ?? b.l.price)
         : sort === 'NEW'
           ? new Date(b.l.stockConfirmedAt).getTime() - new Date(a.l.stockConfirmedAt).getTime()
           : a.km - b.km,
     )
     return rows
   }, [state.listings, state.users, state.draft, crop?.id, villageId, radius, sort])
+
+  const near = useMemo(() => {
+    const rows = state.listings
+      .filter((l) => {
+        if (l.cropId !== crop?.id || l.status !== 'ACTIVE' || freeQty(l) <= 0) return false
+        return state.users.find((u) => u.id === l.sellerId)?.sellerStatus === 'VERIFIED'
+      })
+      .map((l) => ({ l, km: distanceKm(villageId, l.villageId) }))
+      .sort((a, b) => a.km - b.km)
+    const fit = rows.find(({ l }) => {
+      const need = convertQty(state.draft.qty ?? 1, state.draft.unit ?? l.unit, l.unit, l.unitSpecKg)
+      return need != null && need <= freeQty(l)
+    })
+    return { any: rows[0], fit }
+  }, [state.listings, state.users, crop?.id, villageId, state.draft.qty, state.draft.unit])
+
+  const canExtend = !!near.fit && near.fit.km > radius && near.fit.km <= 25
 
   if (!crop)
     return (
@@ -55,7 +72,7 @@ export default function ResultsPage() {
     <AppFrame>
       <ScreenHeader
         title={state.lang === 'te' ? crop.nameTe : crop.nameEn}
-        subtitle={`${state.draft.qty} ${unitLabel(state.draft.unit ?? crop.priceUnit, state.lang)} · ${state.lang === 'te' ? village?.nameTe : village?.nameEn} · ${radius} ${L('km', 'కి.మీ')}`}
+        subtitle={`${state.draft.qty ?? 1} ${unitLabel(state.draft.unit ?? crop.priceUnit, state.lang)} · ${state.lang === 'te' ? village?.nameTe : village?.nameEn} · ${radius} ${L('km', 'కి.మీ')}`}
         back="/b/location"
         right={
           <Link to="/b/location" className="rounded-full border border-stone-200 bg-white p-2 text-stone-600" aria-label="Change location">
@@ -65,11 +82,11 @@ export default function ResultsPage() {
       />
 
       <div className="flex-1 px-4 py-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold text-stone-700">
             {results.length} {L('sellers', 'విక్రేతలు')}
           </p>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {([
               ['NEAR', L('Nearest', 'దగ్గర')],
               ['CHEAP', L('Cheapest', 'చవక')],
@@ -91,11 +108,45 @@ export default function ResultsPage() {
         {results.length === 0 && (
           <Empty
             emoji="🔍"
-            title={L('No stock in this radius', 'ఈ దూరంలో స్టాక్ లేదు')}
-            text={L('Try 25 km, or choose another crop. New stock is added daily.', '25 కి.మీ ప్రయత్నించండి, లేదా వేరే పంట ఎంచుకోండి. రోజూ కొత్త స్టాక్ వస్తుంది.')}
+            title={
+              near.any && !near.fit
+                ? L(
+                    `Not enough ${crop.nameEn} for ${state.draft.qty ?? 1} ${unitLabel(state.draft.unit ?? crop.priceUnit, 'en')}`,
+                    `${state.draft.qty ?? 1} ${unitLabel(state.draft.unit ?? crop.priceUnit, 'te')} కి సరిపడా ${crop.nameTe} లేదు`,
+                  )
+                : L(
+                    `No ${crop.nameEn} within ${radius} km`,
+                    `${radius} కి.మీ లోపు ${crop.nameTe} అందుబాటులో లేదు`,
+                  )
+            }
+            text={
+              near.fit
+                ? L(
+                    `Nearest stock is in ${VILLAGE_BY_ID[near.fit.l.villageId]?.nameEn}, about ${near.fit.km} km away.`,
+                    `దగ్గరి స్టాక్ ${VILLAGE_BY_ID[near.fit.l.villageId]?.nameTe} లో, సుమారు ${near.fit.km} కి.మీ దూరంలో ఉంది.`,
+                  )
+                : near.any
+                  ? L(
+                      'The nearest seller does not have enough stock for your quantity.',
+                      'దగ్గరి విక్రేత దగ్గర మీకు కావాల్సినంత స్టాక్ లేదు.',
+                    )
+                  : L('No seller has this crop now. New stock is added daily.', 'ఇప్పుడు ఎవరి దగ్గరా ఈ పంట లేదు. రోజూ కొత్త స్టాక్ వస్తుంది.')
+            }
             action={
               <div className="space-y-2">
-                <Btn onClick={() => nav('/b/location')}>{L('Change radius', 'దూరం మార్చండి')}</Btn>
+                {canExtend && (
+                  <Btn
+                    onClick={() => {
+                      setDraft({ radius: Math.min(25, Math.ceil(near.fit!.km / 5) * 5) })
+                    }}
+                  >
+                    {L('Show nearest stock', 'దగ్గరి స్టాక్ చూపించు')}
+                  </Btn>
+                )}
+                {near.any && !near.fit && (
+                  <Btn onClick={() => nav(`/b/qty/${crop.id}`)}>{L('Reduce quantity', 'పరిమాణం తగ్గించు')}</Btn>
+                )}
+                <Btn variant="ghost" onClick={() => nav('/b/location')}>{L('Change location or radius', 'ఊరు లేదా దూరం మార్చండి')}</Btn>
                 <Btn variant="ghost" onClick={() => nav('/b')}>{L('Pick another crop', 'వేరే పంట')}</Btn>
               </div>
             }

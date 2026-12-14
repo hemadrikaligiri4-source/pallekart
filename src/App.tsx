@@ -17,6 +17,7 @@ import RequestPage from './pages/buyer/RequestPage'
 import TrackPage from './pages/buyer/TrackPage'
 import MyOrders from './pages/buyer/MyOrders'
 import Profile from './pages/Profile'
+import Alerts from './pages/Alerts'
 import SellerHome from './pages/seller/SellerHome'
 import AddCrop from './pages/seller/AddCrop'
 import SellerRequest from './pages/seller/SellerRequest'
@@ -55,6 +56,7 @@ export default function App() {
       <Route path="/s/request/:id" element={<Guard roles={['SELLER']}><SellerRequest /></Guard>} />
       <Route path="/s/order/:id" element={<Guard roles={['SELLER']}><SellerOrder /></Guard>} />
 
+      <Route path="/alerts" element={<Guard><Alerts /></Guard>} />
       <Route path="/profile" element={<Guard><Profile /></Guard>} />
       <Route path="/admin" element={<Guard roles={['ADMIN']}><Admin /></Guard>} />
 

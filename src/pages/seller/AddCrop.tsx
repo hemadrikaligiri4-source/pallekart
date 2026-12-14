@@ -1,23 +1,30 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Camera, Check, Info } from 'lucide-react'
-import { CATEGORIES, CROPS, UNIT_LABEL, VILLAGES, unitLabel } from '../../lib/data'
+import { UNIT_LABEL, VILLAGES, unitLabel } from '../../lib/data'
 import { useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Field, Note, ScreenHeader, cx } from '../../components/ui'
 import { money } from '../../lib/format'
+import { listingPriceBand } from '../../lib/listing'
 import type { Unit } from '../../lib/types'
 
 export default function AddCrop() {
   const { state, user, addListing } = useApp()
   const L = useL()
   const nav = useNavigate()
-  const [catId, setCatId] = useState('fodder')
-  const [cropId, setCropId] = useState('gaddi')
+  const initialCat = state.categories.find((c) => state.crops.some((x) => x.categoryId === c.id))
+  const initialCrop = state.crops.find((c) => c.categoryId === initialCat?.id)
+  const [catId, setCatId] = useState(initialCat?.id ?? '')
+  const [cropId, setCropId] = useState(initialCrop?.id ?? '')
   const [qty, setQty] = useState('60')
-  const [unit, setUnit] = useState<Unit>('bundle')
+  const [unit, setUnit] = useState<Unit>(
+    initialCrop && initialCrop.units.includes(initialCrop.priceUnit)
+      ? initialCrop.priceUnit
+      : initialCrop?.units[0] ?? 'kg',
+  )
   const [spec, setSpec] = useState('12')
-  const [price, setPrice] = useState('80')
+  const [price, setPrice] = useState(String(initialCrop?.priceHint ?? 80))
   const [negotiable, setNegotiable] = useState(true)
   const [villageId, setVillageId] = useState(user?.villageId ?? 'v_rudrapur')
   const [landmark, setLandmark] = useState('')
@@ -28,20 +35,28 @@ export default function AddCrop() {
   const [loading, setLoading] = useState<'INCLUDED' | 'PAID'>('INCLUDED')
   const [error, setError] = useState('')
 
-  const crops = CROPS.filter((c) => c.categoryId === catId)
-  const crop = CROPS.find((c) => c.id === cropId)
-  const cat = CATEGORIES.find((c) => c.id === catId)
+  const crops = state.crops.filter((c) => c.categoryId === catId)
+  const crop = state.crops.find((c) => c.id === cropId)
+  const cat = state.categories.find((c) => c.id === catId)
   const needsSpec = UNIT_LABEL[unit]?.needsSpec
+  const band = listingPriceBand(crop, unit)
+  const priceNum = Number(price)
+  const sliderValue =
+    band && priceNum >= band.min && priceNum <= band.max ? priceNum : band?.base ?? 1
 
   if (!user) return null
   const verified = user.sellerStatus === 'VERIFIED'
 
   function selectCategory(id: string) {
     setCatId(id)
-    const first = CROPS.find((c) => c.categoryId === id)
+    const first = state.crops.find((c) => c.categoryId === id)
+    setCropId(first?.id ?? '')
     if (first) {
-      setCropId(first.id)
-      setUnit(first.units[0])
+      const u = first.units.includes(first.priceUnit) ? first.priceUnit : first.units[0]
+      setUnit(u)
+      setPrice(String(first.priceHint))
+    } else {
+      setPrice('')
     }
   }
 
@@ -53,6 +68,13 @@ export default function AddCrop() {
       if (!crop.units.includes(unit)) throw new Error(L('This unit is not allowed for the crop.', 'ఈ పంటకు ఈ యూనిట్ కుదరదు.'))
       if (!Number(qty) || Number(qty) <= 0) throw new Error(L('Enter the available quantity.', 'అందుబాటులో ఉన్న పరిమాణం రాయండి.'))
       if (!Number(price) || Number(price) <= 0) throw new Error(L('Enter the price.', 'ధర రాయండి.'))
+      if (band && (Number(price) < band.min || Number(price) > band.max))
+        throw new Error(
+          L(
+            `Set your price between ${money(band.min)} and ${money(band.max)} per ${unitLabel(unit, 'en')}.`,
+            `మీ ధర ${money(band.min)} నుంచి ${money(band.max)} మధ్య ఉండాలి (ఒక ${unitLabel(unit, 'te')} కి).`,
+          ),
+        )
       if (needsSpec && (!Number(spec) || Number(spec) <= 0)) throw new Error(L('Say the weight of one unit (for example 1 bundle = 12 kg).', 'ఒక యూనిట్ బరువు చెప్పండి (ఉదా. 1 కట్ట = 12 కి.లో).'))
       if (!landmark.trim()) throw new Error(L('Add a landmark so the buyer can find the farm.', 'పొలం కనుగొనడానికి ఒక గుర్తు రాయండి.'))
       addListing({
@@ -89,7 +111,10 @@ export default function AddCrop() {
 
         <Field label={L('Category', 'వర్గం')}>
           <select className="input" value={catId} onChange={(e) => selectCategory(e.target.value)}>
-            {CATEGORIES.map((c) => (
+            {state.categories.length === 0 && (
+              <option value="">{L('No categories yet', 'ఇంకా వర్గాలు లేవు')}</option>
+            )}
+            {state.categories.map((c) => (
               <option key={c.id} value={c.id}>{L(c.nameEn, c.nameTe)}</option>
             ))}
           </select>
@@ -97,10 +122,17 @@ export default function AddCrop() {
 
         <Field label={L('Crop', 'పంట')}>
           <select className="input" value={cropId} onChange={(e) => {
-            const c = CROPS.find((x) => x.id === e.target.value)
+            const c = state.crops.find((x) => x.id === e.target.value)
             setCropId(e.target.value)
-            if (c) setUnit(c.units[0])
+            if (c) {
+              const u = c.units.includes(c.priceUnit) ? c.priceUnit : c.units[0]
+              setUnit(u)
+              setPrice(String(c.priceHint))
+            }
           }}>
+            {crops.length === 0 && (
+              <option value="">{L('No crops in this category yet', 'ఈ వర్గంలో ఇంకా పంటలు లేవు')}</option>
+            )}
             {crops.map((c) => (
               <option key={c.id} value={c.id}>{L(c.nameEn, c.nameTe)}</option>
             ))}
@@ -122,7 +154,17 @@ export default function AddCrop() {
             <input className="input" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} />
           </Field>
           <Field label={L('Unit', 'యూనిట్')}>
-            <select className="input" value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
+            <select
+              className="input"
+              value={unit}
+              onChange={(e) => {
+                const u = e.target.value as Unit
+                setUnit(u)
+                // Price is per unit here. Reset it so the seller does not
+                // reuse a crate price for a kg listing.
+                if (crop) setPrice(u === crop.priceUnit ? String(crop.priceHint) : '')
+              }}
+            >
               {crop?.units.map((u) => (
                 <option key={u} value={u}>{unitLabel(u, state.lang)}</option>
               ))}
@@ -136,9 +178,62 @@ export default function AddCrop() {
           </Field>
         )}
 
-        <Field label={L('Price per unit (Rs)', 'యూనిట్ ధర (రూ)')}>
-          <input className="input" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
-        </Field>
+        <div className="rounded-2xl border border-stone-200 bg-white p-4">
+          <p className="text-sm font-semibold">{L('Your price', 'మీ ధర')}</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-stone-500">
+            {L(
+              'The app sets a base price. You decide the real price. Buyers can ask for a lower price if you mark it negotiable.',
+              'యాప్ ఆధార ధర పెడుతుంది. నిజమైన ధర మీరే నిర్ణయించండి. మీరు "మాట్లాడుకోవచ్చు" ఎంచుకుంటే కొనుగోలుదారు తక్కువ ధర అడగవచ్చు.',
+            )}
+          </p>
+
+          {band ? (
+            <>
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-[11px] text-stone-500">
+                <span>{L('Base', 'ఆధారం')} <b className="text-stone-700">{money(band.base)}</b></span>
+                <span>·</span>
+                <span>
+                  {L('You can set', 'మీరు పెట్టగలిగేది')}{' '}
+                  <b className="text-stone-700">{money(band.min)} – {money(band.max)}</b> / {unitLabel(unit, state.lang)}
+                </span>
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <span className="shrink-0 text-[10px] text-stone-400">{money(band.min)}</span>
+                <input
+                  type="range"
+                  className="h-1.5 w-full accent-leaf-700"
+                  min={band.min}
+                  max={band.max}
+                  step={band.max > 2000 ? 10 : 1}
+                  value={sliderValue}
+                  onChange={(e) => setPrice(e.target.value)}
+                  aria-label={L('Price slider', 'ధర స్లైడర్')}
+                />
+                <span className="shrink-0 text-[10px] text-stone-400">{money(band.max)}</span>
+              </div>
+            </>
+          ) : (
+            <p className="mt-2 text-[11px] text-stone-500">
+              {L(
+                `One ${unitLabel(unit, 'en')} has no fixed weight, so set your price for 1 ${unitLabel(unit, 'en')}.`,
+                `ఒక ${unitLabel(unit, 'te')} కి ఖచ్చితమైన బరువు లేదు. 1 ${unitLabel(unit, 'te')} కి మీ ధర పెట్టండి.`,
+              )}
+            </p>
+          )}
+
+          <input
+            className="input mt-3"
+            inputMode="decimal"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+            placeholder={L('Price per unit', 'యూనిట్ ధర')}
+          />
+          {needsSpec && Number(spec) > 0 && Number(price) > 0 && (
+            <p className="mt-1.5 text-[11px] font-medium text-leaf-800">
+              ≈ {money(Number(price) / Number(spec))} / {L('kg', 'కి.లో')}
+            </p>
+          )}
+        </div>
 
         <label className="flex items-center gap-2 text-sm text-stone-600">
           <input type="checkbox" className="h-4 w-4 accent-leaf-700" checked={negotiable} onChange={(e) => setNegotiable(e.target.checked)} />
@@ -208,6 +303,9 @@ export default function AddCrop() {
           <br />
           {state.lang === 'te' ? crop?.nameTe : crop?.nameEn} · {qty} {unitLabel(unit, state.lang)} · {money(Number(price) || 0)}/{unitLabel(unit, state.lang)}
           {needsSpec ? ` · 1 ${unitLabel(unit, state.lang)} ≈ ${spec || '?'} ${state.lang === 'te' ? 'కి.లో' : 'kg'}` : ''}
+          <br />
+          {L(`Bulk stock: ${qty || 0} ${unitLabel(unit, 'en')} available in this lot.`, `బల్క్ స్టాక్: ఈ లాట్‌లో ${qty || 0} ${unitLabel(unit, 'te')} ఉంది.`)}
+          {band ? ` · ${L('price inside the fair range', 'ధర సరైన పరిధిలో ఉంది')}` : ''}
           <br />
           {delivery ? L(`Delivery Rs ${fee} within ${maxKm} km`, `డెలివరీ రూ ${fee}, ${maxKm} కి.మీ లోపు`) : L('Pickup only', 'తీసుకోవాలి')}
         </div>

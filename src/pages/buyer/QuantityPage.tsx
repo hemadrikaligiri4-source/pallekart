@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CalendarDays, Minus, Plus } from 'lucide-react'
-import { CROP_BY_ID, UNIT_LABEL, unitLabel } from '../../lib/data'
+import { UNIT_LABEL, unitLabel } from '../../lib/data'
 import { useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Btn, Note, ScreenHeader, cx } from '../../components/ui'
@@ -14,10 +14,10 @@ function iso(offsetDays: number) {
 
 export default function QuantityPage() {
   const { cropId } = useParams()
-  const { state, setDraft } = useApp()
+  const { state, setDraft, findCrop } = useApp()
   const L = useL()
   const nav = useNavigate()
-  const crop = CROP_BY_ID[cropId ?? '']
+  const crop = findCrop(cropId)
   const cat = crop ? state.lang === 'te' ? crop.nameTe : crop.nameEn : ''
 
   const [qty, setQty] = useState(state.draft.cropId === cropId ? state.draft.qty ?? 20 : 20)

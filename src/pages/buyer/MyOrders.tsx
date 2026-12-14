@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
-import { CROP_BY_ID, unitLabel } from '../../lib/data'
+import { unitLabel } from '../../lib/data'
 import { useApp, useL } from '../../lib/store'
 import { AppFrame } from '../../components/AppFrame'
 import { Empty, ScreenHeader, StatusPill } from '../../components/ui'
 import { money, shortDate } from '../../lib/format'
 
 export default function MyOrders() {
-  const { state, user } = useApp()
+  const { state, user, findCrop } = useApp()
   const L = useL()
   const orders = state.orders.filter((o) => o.buyerId === user?.id)
 
@@ -15,7 +15,7 @@ export default function MyOrders() {
       <ScreenHeader title={L('My orders', 'నా ఆర్డర్లు')} subtitle={L('Confirmed deals and past purchases', 'ఖరారైన డీల్స్, పాత కొనుగోళ్లు')} />
       <div className="flex-1 space-y-2.5 px-4 py-4">
         {orders.map((o) => {
-          const crop = CROP_BY_ID[o.cropId]
+          const crop = findCrop(o.cropId)
           const seller = state.users.find((u) => u.id === o.sellerId)
           const listing = state.listings.find((l) => l.id === o.listingId)
           return (
